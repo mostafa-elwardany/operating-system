@@ -54,6 +54,7 @@ public class Process {
     }
 
     public String fetchInstruction() {
+        if (swappedOut) return null;
         int pc = pcb.getProgramCounter();
         if (pc < instructionStart || pc >= instructionStart + instructionCount) return null;
         MemoryWord word = memory.read(pc);
@@ -72,6 +73,10 @@ public class Process {
     }
 
     public void setVariable(String name, Object value) {
+        if (swappedOut) {
+            System.err.println("[WARN] PID=" + getPid() + " is swapped out; cannot write variables until swapped in.");
+            return;
+        }
         // Find existing slot or first empty one
         for (int i = variableStart; i < variableStart + VAR_SIZE; i++) {
             MemoryWord w = memory.read(i);
@@ -97,6 +102,7 @@ public class Process {
     }
 
     public Object getVariable(String name) {
+        if (swappedOut) return null;
         for (int i = variableStart; i < variableStart + VAR_SIZE; i++) {
             MemoryWord w = memory.read(i);
             if (w.getKey() != null && w.getKey().equals("VAR_" + pcb.getProcessId() + "_name_" + name)) {
@@ -107,10 +113,12 @@ public class Process {
     }
 
     public void syncStateToMemory() {
+        if (swappedOut) return;
         memory.write(pcb.getLowerBound() + 1, "PCB_STATE_" + pcb.getProcessId(), pcb.getState().toString());
     }
 
     public void syncPCToMemory() {
+        if (swappedOut) return;
         memory.write(pcb.getLowerBound() + 2, "PCB_PC_" + pcb.getProcessId(), pcb.getProgramCounter());
     }
 

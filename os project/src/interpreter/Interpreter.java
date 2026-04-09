@@ -144,8 +144,6 @@ public class Interpreter {
         boolean acquired = mutex.semWait(process);
         if (!acquired) {
             // Process is blocked - do NOT advance PC so it retries when unblocked
-            process.getPcb().setState(ProcessState.BLOCKED);
-            process.syncStateToMemory();
             System.out.println("[MUTEX] PID=" + process.getPid() + " BLOCKED on " + mutexName);
             scheduler.addToBlockedQueue(process);
             return true; // Was blocked
@@ -165,11 +163,16 @@ public class Interpreter {
         Process unblocked = mutex.semSignal();
         System.out.println("[MUTEX] PID=" + process.getPid() + " released " + mutexName);
         if (unblocked != null) {
-            unblocked.getPcb().setState(ProcessState.READY);
-            unblocked.syncStateToMemory();
             unblocked.advancePC(); // advance past the semWait instruction
             scheduler.moveFromBlockedToReady(unblocked);
             System.out.println("[MUTEX] PID=" + unblocked.getPid() + " UNBLOCKED from " + mutexName);
+
+            // Scheduling event: show queues after unblocking
+            System.out.println("[QUEUES]");
+            scheduler.printQueues();
+            if (scheduler instanceof scheduler.MLFQScheduler) {
+                ((scheduler.MLFQScheduler) scheduler).printMLFQState();
+            }
         }
     }
 
