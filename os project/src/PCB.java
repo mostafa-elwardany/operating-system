@@ -1,7 +1,7 @@
 
 public class PCB {
 	int ID;
-	String state;
+	String state; //can be enum
 	int pc;
 	int[] boundry;
 	boolean inMemory;
