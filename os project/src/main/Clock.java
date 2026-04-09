@@ -41,6 +41,9 @@ public class Clock {
     public void tick() {
         System.out.println("\n========== CLOCK TICK: " + currentTime + " ==========");
 
+        // Instructions executed in THIS clock tick (time unit)
+        instructionsThisTick = 0;
+
         // 1. Check process arrivals
         processManager.checkArrivals(currentTime);
 
@@ -49,13 +52,28 @@ public class Clock {
             runningProcess = scheduler.selectNext();
             if (runningProcess != null) {
                 if (runningProcess.isSwappedOut()) {
-                    processManager.swapIn(runningProcess);
+                    boolean ok = processManager.swapIn(runningProcess);
+                    if (!ok || runningProcess.isSwappedOut()) {
+                        System.err.println("[SWAP IN] Failed for PID=" + runningProcess.getPid() + " — skipping this tick.");
+                        runningProcess = null;
+                        // Continue the tick without executing a process.
+                    }
                 }
                 runningProcess.getPcb().setState(ProcessState.RUNNING);
                 runningProcess.syncStateToMemory();
-                instructionsThisTick = 0;
+                String sliceInfo;
+                if (scheduler instanceof RoundRobinScheduler) {
+                    sliceInfo = "quantum=" + ((RoundRobinScheduler) scheduler).getQuantum() + " instr";
+                } else if (scheduler instanceof MLFQScheduler) {
+                    sliceInfo = "Q" + ((MLFQScheduler) scheduler).getCurrentLevel() +
+                            " quantum=" + ((MLFQScheduler) scheduler).getCurrentQuantum() + " instr";
+                } else {
+                    sliceInfo = "1 instr/tick";
+                }
+
                 System.out.println("[SCHEDULER] Dispatched PID=" + runningProcess.getPid()
-                        + " | Algorithm: " + scheduler.getClass().getSimpleName());
+                        + " | Algorithm: " + scheduler.getClass().getSimpleName()
+                        + " | " + sliceInfo);
                 printQueues();
             }
         }
@@ -64,6 +82,7 @@ public class Clock {
         if (runningProcess != null) {
             int maxInstructions = getMaxInstructions();
             boolean blocked = false;
+            Process executedThisTick = runningProcess;
 
             while (instructionsThisTick < maxInstructions && runningProcess.hasMoreInstructions()) {
                 boolean wasBlocked = interpreter.executeInstruction(runningProcess);
@@ -87,24 +106,41 @@ public class Clock {
                 runningProcess.getPcb().setState(ProcessState.FINISHED);
                 runningProcess.syncStateToMemory();
                 scheduler.removeFromReady(runningProcess);
+                scheduler.removeFromBlocked(runningProcess);
+                if (scheduler instanceof RoundRobinScheduler)
+                    ((RoundRobinScheduler) scheduler).onProcessFinished(runningProcess);
+                if (scheduler instanceof MLFQScheduler)
+                    ((MLFQScheduler) scheduler).clearCurrent();
+
+                processManager.terminate(runningProcess);
                 printQueues();
                 runningProcess = null;
-                if (scheduler instanceof RoundRobinScheduler)
-                    ((RoundRobinScheduler) scheduler).clearCurrent();
             } else if (blocked) {
+                if (scheduler instanceof RoundRobinScheduler)
+                    ((RoundRobinScheduler) scheduler).onProcessBlocked(runningProcess);
+                if (scheduler instanceof MLFQScheduler)
+                    ((MLFQScheduler) scheduler).clearCurrent();
+                printQueues();
                 runningProcess = null;
             } else if (instructionsThisTick >= maxInstructions) {
-                // Time slice expired for RR
-                System.out.println("[SCHEDULER] Time slice expired for PID=" + runningProcess.getPid());
-                runningProcess.getPcb().setState(ProcessState.READY);
-                runningProcess.syncStateToMemory();
-                printQueues();
-                runningProcess = null;
+                // Time slice/quantum expired (preemptive schedulers)
+                if (scheduler instanceof RoundRobinScheduler || scheduler instanceof MLFQScheduler) {
+                    System.out.println("[SCHEDULER] Time slice expired for PID=" + runningProcess.getPid());
+                    runningProcess.getPcb().setState(ProcessState.READY);
+                    runningProcess.syncStateToMemory();
+                    if (scheduler instanceof RoundRobinScheduler)
+                        ((RoundRobinScheduler) scheduler).onTimeSliceExpired(runningProcess);
+                    printQueues();
+                    runningProcess = null;
+                }
             }
-        }
 
-        // 6. Tick waiting times
-        scheduler.tickWaitingTimes(runningProcess);
+            // 6. Tick waiting times (exclude the process that executed this tick)
+            scheduler.tickWaitingTimes(executedThisTick);
+        } else {
+            // 6. Tick waiting times (no running process)
+            scheduler.tickWaitingTimes(null);
+        }
 
         // 7. Print memory
         memory.printMemory();
@@ -122,7 +158,7 @@ public class Clock {
         if (scheduler instanceof MLFQScheduler) {
             return ((MLFQScheduler) scheduler).getCurrentQuantum();
         }
-        return Integer.MAX_VALUE; // HRRN runs to completion per scheduling decision
+        return 1; // HRRN: non-preemptive, but execute 1 instruction per tick
     }
 
     public void run() {

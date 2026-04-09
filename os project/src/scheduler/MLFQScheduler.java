@@ -4,8 +4,10 @@ import process.Process;
 import process.ProcessState;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
 import java.util.Queue;
 
 public class MLFQScheduler extends Scheduler {
@@ -15,11 +17,13 @@ public class MLFQScheduler extends Scheduler {
     private int[] instructionsExecuted;
     private Process currentProcess;
     private int currentLevel;
+    private Map<Integer, Integer> processLevel; // PID -> queue level
 
     public MLFQScheduler() {
         queues = new ArrayList<>();
         quantums = new int[NUM_QUEUES];
         instructionsExecuted = new int[NUM_QUEUES];
+        processLevel = new HashMap<>();
 
         for (int i = 0; i < NUM_QUEUES; i++) {
             queues.add(new LinkedList<>());
@@ -34,9 +38,10 @@ public class MLFQScheduler extends Scheduler {
         p.getPcb().setState(ProcessState.READY);
         p.syncStateToMemory();
         // New processes start in queue 0
-        if (!queues.get(0).contains(p)) {
-            queues.get(0).add(p);
-        }
+        processLevel.putIfAbsent(p.getPid(), 0);
+        int level = processLevel.get(p.getPid());
+        level = Math.max(0, Math.min(level, NUM_QUEUES - 1));
+        if (!queues.get(level).contains(p)) queues.get(level).add(p);
         if (!readyQueue.contains(p)) readyQueue.add(p);
     }
 
@@ -57,6 +62,7 @@ public class MLFQScheduler extends Scheduler {
                     if (p.getPcb().getState() != ProcessState.BLOCKED) {
                         currentProcess = p;
                         currentLevel = i;
+                        processLevel.put(p.getPid(), i);
                         return p;
                     }
                 }
@@ -75,6 +81,7 @@ public class MLFQScheduler extends Scheduler {
 
             int nextLevel = Math.min(currentLevel + 1, NUM_QUEUES - 1);
             queues.get(nextLevel).add(p);
+            processLevel.put(p.getPid(), nextLevel);
             System.out.println("[MLFQ] PID=" + p.getPid() + " demoted from Q" + currentLevel + " to Q" + nextLevel);
             currentProcess = null;
         }
@@ -83,11 +90,18 @@ public class MLFQScheduler extends Scheduler {
     @Override
     public void moveFromBlockedToReady(Process p) {
         blockedQueue.remove(p);
-        // Re-enter at current level (or level 0 for fairness)
+        // Re-enter at the same level it was in when it got blocked.
         p.getPcb().setState(ProcessState.READY);
         p.syncStateToMemory();
-        if (!queues.get(0).contains(p)) queues.get(0).add(p);
+        int level = processLevel.getOrDefault(p.getPid(), 0);
+        level = Math.max(0, Math.min(level, NUM_QUEUES - 1));
+        if (!queues.get(level).contains(p)) queues.get(level).add(p);
         if (!readyQueue.contains(p)) readyQueue.add(p);
+    }
+
+    public void clearCurrent() {
+        currentProcess = null;
+        // Do not reset per-level counters globally; they are per-level.
     }
 
     @Override

@@ -59,13 +59,13 @@ public class ProcessManager {
 
         int needed = Process.PCB_SIZE + instructions.length + Process.VAR_SIZE;
 
-        // Check if memory has enough space
-        if (memory.freeWordsCount() < needed) {
-            // Swap out an existing process to make room
-            swapOutProcess(needed);
-        }
-
+        // Ensure we can allocate a CONTIGUOUS block (memory.allocate uses contiguous fit).
         int lowerBound = memory.allocate(needed);
+        while (lowerBound == -1) {
+            boolean swapped = swapOutProcess(needed);
+            if (!swapped) break;
+            lowerBound = memory.allocate(needed);
+        }
         if (lowerBound == -1) {
             System.err.println("[ERROR] Could not allocate memory for new process from " + filePath);
             return;
@@ -81,12 +81,17 @@ public class ProcessManager {
         memory.printMemory();
     }
 
-    private void swapOutProcess(int neededSize) {
+    private boolean swapOutProcess(int neededSize) {
         // Pick the first non-running ready process to swap out
         Process victim = scheduler.getSwapCandidate();
         if (victim == null) {
             System.err.println("[WARN] No process available to swap out!");
-            return;
+            return false;
+        }
+
+        if (victim.isSwappedOut()) {
+            // Should not happen (scheduler filters), but keep it safe.
+            return false;
         }
 
         System.out.println("[SWAP OUT] Swapping out Process PID=" + victim.getPid());
@@ -96,23 +101,31 @@ public class ProcessManager {
         victim.setSwappedOut(true);
         System.out.println("[SWAP OUT] Process PID=" + victim.getPid() + " stored on disk: "
                 + diskManager.getDiskFilePath(victim.getPid()));
+        return true;
     }
 
-    public void swapIn(Process process) {
+    public boolean swapIn(Process process) {
         int needed = process.getPcb().getUpperBound() - process.getPcb().getLowerBound() + 1;
 
-        while (memory.freeWordsCount() < needed) {
-            swapOutProcess(needed);
-        }
-
+        // Ensure we can allocate a contiguous region for this process.
         int lowerBound = memory.allocate(needed);
+        while (lowerBound == -1) {
+            boolean swapped = swapOutProcess(needed);
+            if (!swapped) break;
+            lowerBound = memory.allocate(needed);
+        }
         if (lowerBound == -1) {
-            System.err.println("[ERROR] Could not swap in PID=" + process.getPid());
-            return;
+            System.err.println("[ERROR] Could not swap in PID=" + process.getPid() + " (no contiguous space)");
+            return false;
         }
 
         // Reload from disk
         Map<Integer, MemoryWord> loaded = diskManager.loadFromDisk(process.getPid());
+        if (loaded == null || loaded.isEmpty()) {
+            System.err.println("[ERROR] Disk image empty/missing for PID=" + process.getPid());
+            memory.free(lowerBound, lowerBound + needed - 1);
+            return false;
+        }
         int oldLower = process.getPcb().getLowerBound();
         int shift = lowerBound - oldLower;
 
@@ -128,6 +141,31 @@ public class ProcessManager {
         process.setSwappedOut(false);
         System.out.println("[SWAP IN] Process PID=" + process.getPid() + " loaded back into memory at [" + lowerBound + "]");
         memory.printMemory();
+        return true;
+    }
+
+    /**
+     * Permanently terminate a finished process: remove from scheduler queues and
+     * evict its memory/disk image.
+     */
+    public void terminate(Process process) {
+        if (process == null) return;
+
+        scheduler.removeFromReady(process);
+        scheduler.removeFromBlocked(process);
+
+        if (process.isSwappedOut()) {
+            // Its memory is not resident; just delete its disk image.
+            if (diskManager.isOnDisk(process.getPid())) {
+                diskManager.deleteFromDisk(process.getPid());
+            }
+        } else {
+            // Free its memory block.
+            memory.free(process.getPcb().getLowerBound(), process.getPcb().getUpperBound());
+        }
+
+        process.setSwappedOut(false);
+        System.out.println("[TERMINATE] PID=" + process.getPid() + " evicted from queues + memory/disk");
     }
 
     private String[] readProgramFile(String filePath) {

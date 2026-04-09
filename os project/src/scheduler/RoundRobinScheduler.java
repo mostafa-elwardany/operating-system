@@ -52,4 +52,32 @@ public class RoundRobinScheduler extends Scheduler {
     public void setQuantum(int q) { this.quantum = q; }
     public Process getCurrentProcess() { return currentProcess; }
     public void clearCurrent() { currentProcess = null; instructionsExecuted = 0; }
+
+    /**
+     * Immediately enforce RR rotation when a time slice expires so the printed queues
+     * match the scheduling event (process moved to end of Ready).
+     */
+    public void onTimeSliceExpired(Process p) {
+        instructionsExecuted = 0;
+        if (p != null && readyQueue.contains(p) && p.getPcb().getState() != ProcessState.BLOCKED) {
+            readyQueue.remove(p);
+            readyQueue.add(p);
+        }
+        currentProcess = null;
+    }
+
+    public void onProcessBlocked(Process p) {
+        // If the currently tracked process blocks mid-quantum, stop tracking it.
+        if (p != null && p == currentProcess) {
+            currentProcess = null;
+            instructionsExecuted = 0;
+        }
+    }
+
+    public void onProcessFinished(Process p) {
+        if (p != null && p == currentProcess) {
+            currentProcess = null;
+            instructionsExecuted = 0;
+        }
+    }
 }

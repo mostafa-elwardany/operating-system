@@ -25,12 +25,20 @@ public abstract class Scheduler {
     }
 
     public void addToBlockedQueue(Process p) {
+        // A blocked process must not remain in Ready.
+        removeFromReady(p);
+        p.getPcb().setState(ProcessState.BLOCKED);
+        p.syncStateToMemory();
         if (!blockedQueue.contains(p)) blockedQueue.add(p);
     }
 
     public void moveFromBlockedToReady(Process p) {
         blockedQueue.remove(p);
         addToReadyQueue(p);
+    }
+
+    public void removeFromBlocked(Process p) {
+        blockedQueue.remove(p);
     }
 
     public void removeFromReady(Process p) {
@@ -47,6 +55,13 @@ public abstract class Scheduler {
     // Choose a process to swap out (first ready, non-running)
     public Process getSwapCandidate() {
         for (Process p : readyQueue) {
+            if (p.isSwappedOut()) continue;
+            if (p.getPcb().getState() == ProcessState.FINISHED) continue;
+            if (p.getPcb().getState() != ProcessState.RUNNING) return p;
+        }
+        for (Process p : blockedQueue) {
+            if (p.isSwappedOut()) continue;
+            if (p.getPcb().getState() == ProcessState.FINISHED) continue;
             if (p.getPcb().getState() != ProcessState.RUNNING) return p;
         }
         return null;

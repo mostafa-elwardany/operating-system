@@ -17,6 +17,8 @@ public class ControlPanel extends VBox {
     private Button runBtn;
     private Button pauseBtn;
     private ComboBox<String> algorithmCombo;
+    private Spinner<Integer> rrQuantumSpinner;
+    private Button rrQuantumSetBtn;
     private Label clockLabel;
     private Label statusLabel;
 
@@ -24,6 +26,7 @@ public class ControlPanel extends VBox {
     private Runnable onRun;
     private Runnable onPause;
     private java.util.function.Consumer<String> onAlgorithmChange;
+    private java.util.function.IntConsumer onQuantumChange;
 
     public ControlPanel() {
         buildUI();
@@ -52,11 +55,28 @@ public class ControlPanel extends VBox {
         algorithmCombo.getItems().addAll("Round Robin", "HRRN", "MLFQ");
         algorithmCombo.setValue("Round Robin");
         algorithmCombo.setOnAction(e -> {
+            updateQuantumControlsEnabled();
             if (onAlgorithmChange != null) onAlgorithmChange.accept(algorithmCombo.getValue());
         });
 
         HBox algoBox = new HBox(8, algoLabel, algorithmCombo);
         algoBox.setPadding(new Insets(4, 0, 4, 0));
+
+        // RR Quantum control (runtime)
+        Label quantumLabel = new Label("RR Quantum:");
+        rrQuantumSpinner = new Spinner<>(1, 50, 2, 1);
+        rrQuantumSpinner.setEditable(true);
+        rrQuantumSpinner.setPrefWidth(90);
+        rrQuantumSetBtn = new Button("Set");
+        rrQuantumSetBtn.setOnAction(e -> {
+            if (onQuantumChange != null) {
+                Integer v = rrQuantumSpinner.getValue();
+                if (v != null && v >= 1) onQuantumChange.accept(v);
+            }
+        });
+
+        HBox quantumBox = new HBox(8, quantumLabel, rrQuantumSpinner, rrQuantumSetBtn);
+        quantumBox.setPadding(new Insets(0, 0, 4, 0));
 
         // Buttons
         stepBtn  = new Button("Step (1 tick)");
@@ -85,7 +105,15 @@ public class ControlPanel extends VBox {
         Button clearBtn = new Button("Clear Log");
         clearBtn.setOnAction(e -> logArea.clear());
 
-        getChildren().addAll(title, clockLabel, statusLabel, algoBox, btnBox, logTitle, logArea, clearBtn);
+        getChildren().addAll(title, clockLabel, statusLabel, algoBox, quantumBox, btnBox, logTitle, logArea, clearBtn);
+
+        updateQuantumControlsEnabled();
+    }
+
+    private void updateQuantumControlsEnabled() {
+        boolean isRR = "Round Robin".equals(algorithmCombo.getValue());
+        if (rrQuantumSpinner != null) rrQuantumSpinner.setDisable(!isRR);
+        if (rrQuantumSetBtn != null) rrQuantumSetBtn.setDisable(!isRR);
     }
 
     private void styleButton(Button btn, String bg, String fg) {
@@ -140,6 +168,14 @@ public class ControlPanel extends VBox {
     public void setOnRun(Runnable r)   { this.onRun = r; }
     public void setOnPause(Runnable r) { this.onPause = r; }
     public void setOnAlgorithmChange(java.util.function.Consumer<String> c) { this.onAlgorithmChange = c; }
+
+    public void setOnQuantumChange(java.util.function.IntConsumer c) { this.onQuantumChange = c; }
+
+    public void setRRQuantumValue(int q) {
+        if (rrQuantumSpinner == null) return;
+        int v = Math.max(1, Math.min(50, q));
+        rrQuantumSpinner.getValueFactory().setValue(v);
+    }
 
     public void updateClock(int t) {
         Platform.runLater(() -> clockLabel.setText("Clock: " + t));

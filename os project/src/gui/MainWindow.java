@@ -135,6 +135,20 @@ public class MainWindow extends Application {
             controlPanel.setStatus("Paused");
         });
 
+        // RR quantum runtime control
+        controlPanel.setOnQuantumChange(q -> {
+            synchronized (simLock) {
+                if (scheduler instanceof RoundRobinScheduler) {
+                    ((RoundRobinScheduler) scheduler).setQuantum(q);
+                    ((RoundRobinScheduler) scheduler).resetQuantum();
+                    System.out.println("[SCHEDULER] RR quantum updated to " + q + " instructions/time-slice");
+                    controlPanel.setStatus("RR quantum=" + q);
+                } else {
+                    controlPanel.setStatus("Quantum applies to RR only");
+                }
+            }
+        });
+
         controlPanel.setOnAlgorithmChange(algo -> {
             paused = true;
             initializeComponents(algo);
@@ -142,8 +156,14 @@ public class MainWindow extends Application {
             memoryPanel = new MemoryPanel(memory);
             // Rebuild layout
             buildCenter(root);
+            root.setLeft(queuePanel);
+
+            if (scheduler instanceof RoundRobinScheduler) {
+                controlPanel.setRRQuantumValue(((RoundRobinScheduler) scheduler).getQuantum());
+            }
             controlPanel.setStatus("Reset with " + algo);
             controlPanel.updateClock(0);
+            refreshAll();
         });
 
         buildCenter(root);
