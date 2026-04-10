@@ -6,11 +6,8 @@ import memory.MemoryWord;
 import scheduler.Scheduler;
 
 import java.io.BufferedReader;
-import java.io.FileReader;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
+import java.io.InputStreamReader;
 import java.util.*;
 
 public class ProcessManager {
@@ -170,42 +167,18 @@ public class ProcessManager {
 
     private String[] readProgramFile(String filePath) {
         List<String> lines = new ArrayList<>();
-        Path resolved = resolvePath(filePath);
-        try (BufferedReader br = new BufferedReader(new FileReader(resolved.toFile()))) {
+        try (BufferedReader br = new BufferedReader(new InputStreamReader(
+                ProcessManager.class.getClassLoader().getResourceAsStream(filePath)))) {
             String line;
             while ((line = br.readLine()) != null) {
                 line = line.trim();
                 if (!line.isEmpty()) lines.add(line);
             }
         } catch (IOException e) {
-            System.err.println("[ERROR] Reading file " + resolved + " (from '" + filePath + "'): " + e.getMessage());
+            System.err.println("[ERROR] Reading resource '" + filePath + "': " + e.getMessage());
             return null;
         }
         return lines.toArray(new String[0]);
-    }
-
-    private Path resolvePath(String relativePath) {
-        Path direct = Paths.get(relativePath);
-        if (Files.exists(direct)) return direct;
-
-        Path cwdRelative = Paths.get(System.getProperty("user.dir", ".")).resolve(relativePath).normalize();
-        if (Files.exists(cwdRelative)) return cwdRelative;
-
-        // Walk up a few parents to find a directory that contains the expected "programs" folder.
-        Path base = Paths.get(System.getProperty("user.dir", ".")).toAbsolutePath();
-        for (int i = 0; i < 6 && base != null; i++) {
-            Path candidate = base.resolve(relativePath).normalize();
-            if (Files.exists(candidate)) return candidate;
-
-            // Common case when launched from src/main: try project-root-relative programs/
-            Path programsCandidate = base.resolve("programs").resolve(Paths.get(relativePath).getFileName().toString());
-            if (Files.exists(programsCandidate)) return programsCandidate.normalize();
-
-            base = base.getParent();
-        }
-
-        // Fall back to original (will error with a clear message)
-        return direct;
     }
 
     public List<Process> getAllProcesses() { return allProcesses; }

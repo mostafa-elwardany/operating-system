@@ -1,21 +1,21 @@
-C:\Users\Moham\Documents\Evil Residents OS\Team_57\os_simulation\src\gui\ControlPanel.java
-C:\Users\Moham\Documents\Evil Residents OS\Team_57\os_simulation\src\gui\MainWindow.java
-C:\Users\Moham\Documents\Evil Residents OS\Team_57\os_simulation\src\gui\MemoryPanel.java
-C:\Users\Moham\Documents\Evil Residents OS\Team_57\os_simulation\src\gui\QueuePanel.java
-C:\Users\Moham\Documents\Evil Residents OS\Team_57\os_simulation\src\interpreter\Interpreter.java
-C:\Users\Moham\Documents\Evil Residents OS\Team_57\os_simulation\src\interpreter\SystemCall.java
-C:\Users\Moham\Documents\Evil Residents OS\Team_57\os_simulation\src\main\Clock.java
-C:\Users\Moham\Documents\Evil Residents OS\Team_57\os_simulation\src\main\OSKernel.java
-C:\Users\Moham\Documents\Evil Residents OS\Team_57\os_simulation\src\memory\DiskManager.java
-C:\Users\Moham\Documents\Evil Residents OS\Team_57\os_simulation\src\memory\Memory.java
-C:\Users\Moham\Documents\Evil Residents OS\Team_57\os_simulation\src\memory\MemoryWord.java
-C:\Users\Moham\Documents\Evil Residents OS\Team_57\os_simulation\src\memory\PCB.java
-C:\Users\Moham\Documents\Evil Residents OS\Team_57\os_simulation\src\mutex\Mutex.java
-C:\Users\Moham\Documents\Evil Residents OS\Team_57\os_simulation\src\mutex\MutexManager.java
-C:\Users\Moham\Documents\Evil Residents OS\Team_57\os_simulation\src\process\Process.java
-C:\Users\Moham\Documents\Evil Residents OS\Team_57\os_simulation\src\process\ProcessManager.java
-C:\Users\Moham\Documents\Evil Residents OS\Team_57\os_simulation\src\process\ProcessState.java
-C:\Users\Moham\Documents\Evil Residents OS\Team_57\os_simulation\src\scheduler\HRRNScheduler.java
-C:\Users\Moham\Documents\Evil Residents OS\Team_57\os_simulation\src\scheduler\MLFQScheduler.java
-C:\Users\Moham\Documents\Evil Residents OS\Team_57\os_simulation\src\scheduler\RoundRobinScheduler.java
-C:\Users\Moham\Documents\Evil Residents OS\Team_57\os_simulation\src\scheduler\Scheduler.java
+C:\Users\mosta\OneDrive\Documents\GitHub\Evil-Residents-OS\os project\src\gui\ControlPanel.java
+C:\Users\mosta\OneDrive\Documents\GitHub\Evil-Residents-OS\os project\src\gui\MainWindow.java
+C:\Users\mosta\OneDrive\Documents\GitHub\Evil-Residents-OS\os project\src\gui\MemoryPanel.java
+C:\Users\mosta\OneDrive\Documents\GitHub\Evil-Residents-OS\os project\src\gui\QueuePanel.java
+C:\Users\mosta\OneDrive\Documents\GitHub\Evil-Residents-OS\os project\src\interpreter\Interpreter.java
+C:\Users\mosta\OneDrive\Documents\GitHub\Evil-Residents-OS\os project\src\interpreter\SystemCall.java
+C:\Users\mosta\OneDrive\Documents\GitHub\Evil-Residents-OS\os project\src\main\Clock.java
+C:\Users\mosta\OneDrive\Documents\GitHub\Evil-Residents-OS\os project\src\main\OSKernel.java
+C:\Users\mosta\OneDrive\Documents\GitHub\Evil-Residents-OS\os project\src\memory\DiskManager.java
+C:\Users\mosta\OneDrive\Documents\GitHub\Evil-Residents-OS\os project\src\memory\Memory.java
+C:\Users\mosta\OneDrive\Documents\GitHub\Evil-Residents-OS\os project\src\memory\MemoryWord.java
+C:\Users\mosta\OneDrive\Documents\GitHub\Evil-Residents-OS\os project\src\memory\PCB.java
+C:\Users\mosta\OneDrive\Documents\GitHub\Evil-Residents-OS\os project\src\mutex\Mutex.java
+C:\Users\mosta\OneDrive\Documents\GitHub\Evil-Residents-OS\os project\src\mutex\MutexManager.java
+C:\Users\mosta\OneDrive\Documents\GitHub\Evil-Residents-OS\os project\src\process\Process.java
+C:\Users\mosta\OneDrive\Documents\GitHub\Evil-Residents-OS\os project\src\process\ProcessManager.java
+C:\Users\mosta\OneDrive\Documents\GitHub\Evil-Residents-OS\os project\src\process\ProcessState.java
+C:\Users\mosta\OneDrive\Documents\GitHub\Evil-Residents-OS\os project\src\scheduler\HRRNScheduler.java
+C:\Users\mosta\OneDrive\Documents\GitHub\Evil-Residents-OS\os project\src\scheduler\MLFQScheduler.java
+C:\Users\mosta\OneDrive\Documents\GitHub\Evil-Residents-OS\os project\src\scheduler\RoundRobinScheduler.java
+C:\Users\mosta\OneDrive\Documents\GitHub\Evil-Residents-OS\os project\src\scheduler\Scheduler.java

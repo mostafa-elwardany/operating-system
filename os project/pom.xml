@@ -31,6 +31,14 @@
 
     <build>
         <sourceDirectory>src</sourceDirectory>
+        <resources>
+            <resource>
+                <directory>.</directory>
+                <includes>
+                    <include>programs/**</include>
+                </includes>
+            </resource>
+        </resources>
         <plugins>
             <!-- JavaFX Maven plugin -->
             <plugin>
