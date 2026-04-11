@@ -97,7 +97,13 @@ public class Interpreter {
         if (valToken.equalsIgnoreCase("input")) {
             System.out.println("[OUTPUT] Please enter a value");
             value = systemCall.takeInput(process);
-        } else {
+        } 
+        else if (valToken.toLowerCase().startsWith("readfile ")) {
+        String filenameToken = valToken.split("\\s+", 2)[1];
+        String filename = resolveValue(process, filenameToken).toString();
+        value = systemCall.readFile(process, filename);
+        }
+        else {
             // Try integer parse, else store as string
             try { value = Integer.parseInt(valToken); }
             catch (NumberFormatException e) { value = valToken; }

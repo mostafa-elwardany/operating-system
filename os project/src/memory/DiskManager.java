@@ -26,6 +26,16 @@ public class DiskManager {
                 }
             }
             System.out.println("[DISK] Process " + processId + " saved to disk (" + filename + ")");
+            System.out.println("[DISK FORMAT] Contents of " + filename + ":");
+            System.out.println("  PID=" + processId);
+            System.out.println("  LOWER=" + lower);
+            System.out.println("  UPPER=" + upper);
+            for (int i = lower; i <= upper; i++) {
+                MemoryWord w = words[i];
+                if (!w.isEmpty()) {
+                    System.out.println("  WORD:" + i + ":" + w.getKey() + ":" + w.getValue());
+                }
+            }
         } catch (IOException e) {
             System.err.println("[DISK ERROR] Failed to save process " + processId + ": " + e.getMessage());
         }

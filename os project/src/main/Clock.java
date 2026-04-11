@@ -21,6 +21,7 @@ public class Clock {
 
     // For RR / MLFQ instruction counting
     private int instructionsThisTick;
+    private int remainingQuantum = 0;
 
     public Clock(Scheduler scheduler, ProcessManager processManager,
                  Interpreter interpreter, Memory memory) {
@@ -60,6 +61,7 @@ public class Clock {
                     }
                 }
                 runningProcess.getPcb().setState(ProcessState.RUNNING);
+                remainingQuantum = getMaxInstructions();
                 runningProcess.syncStateToMemory();
                 String sliceInfo;
                 if (scheduler instanceof RoundRobinScheduler) {
@@ -80,13 +82,14 @@ public class Clock {
 
         // 4. Execute instructions
         if (runningProcess != null) {
-            int maxInstructions = getMaxInstructions();
+            //int maxInstructions = getMaxInstructions();
             boolean blocked = false;
             Process executedThisTick = runningProcess;
 
-            while (instructionsThisTick < maxInstructions && runningProcess.hasMoreInstructions()) {
+           if(runningProcess.hasMoreInstructions()) {
                 boolean wasBlocked = interpreter.executeInstruction(runningProcess);
                 instructionsThisTick++;
+                remainingQuantum--;
 
                 if (scheduler instanceof RoundRobinScheduler) {
                     ((RoundRobinScheduler) scheduler).instructionExecuted();
@@ -96,7 +99,7 @@ public class Clock {
 
                 if (wasBlocked) {
                     blocked = true;
-                    break;
+                    
                 }
             }
 
@@ -122,7 +125,7 @@ public class Clock {
                     ((MLFQScheduler) scheduler).clearCurrent();
                 printQueues();
                 runningProcess = null;
-            } else if (instructionsThisTick >= maxInstructions) {
+            } else if (remainingQuantum <= 0) {
                 // Time slice/quantum expired (preemptive schedulers)
                 if (scheduler instanceof RoundRobinScheduler || scheduler instanceof MLFQScheduler) {
                     System.out.println("[SCHEDULER] Time slice expired for PID=" + runningProcess.getPid());
