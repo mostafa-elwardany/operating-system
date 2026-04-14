@@ -19,6 +19,9 @@ public class Clock {
     private boolean running;
     private Runnable onTick; // GUI callback
 
+    // How many instructions to execute per clock tick (time unit)
+    private int instructionsPerTick = 1;
+
     // For RR / MLFQ instruction counting
     private int instructionsThisTick;
     private int remainingQuantum = 0;
@@ -37,6 +40,14 @@ public class Clock {
 
     public void setOnTick(Runnable callback) {
         this.onTick = callback;
+    }
+
+    public void setInstructionsPerTick(int instructionsPerTick) {
+        this.instructionsPerTick = Math.max(1, instructionsPerTick);
+    }
+
+    public int getInstructionsPerTick() {
+        return instructionsPerTick;
     }
 
     public void tick() {
@@ -82,11 +93,15 @@ public class Clock {
 
         // 4. Execute instructions
         if (runningProcess != null) {
-            //int maxInstructions = getMaxInstructions();
             boolean blocked = false;
             Process executedThisTick = runningProcess;
 
-           if(runningProcess.hasMoreInstructions()) {
+            int maxToExecuteThisTick = Math.max(1, instructionsPerTick);
+            for (int i = 0; i < maxToExecuteThisTick; i++) {
+                if (runningProcess == null) break;
+                if (!runningProcess.hasMoreInstructions()) break;
+                if (remainingQuantum <= 0) break;
+
                 boolean wasBlocked = interpreter.executeInstruction(runningProcess);
                 instructionsThisTick++;
                 remainingQuantum--;
@@ -99,7 +114,7 @@ public class Clock {
 
                 if (wasBlocked) {
                     blocked = true;
-                    
+                    break;
                 }
             }
 
@@ -161,7 +176,8 @@ public class Clock {
         if (scheduler instanceof MLFQScheduler) {
             return ((MLFQScheduler) scheduler).getCurrentQuantum();
         }
-        return 1; // HRRN: non-preemptive, but execute 1 instruction per tick
+        // Non-preemptive schedulers: no time-slice budget (bounded by instructionsPerTick)
+        return Integer.MAX_VALUE;
     }
 
     public void run() {

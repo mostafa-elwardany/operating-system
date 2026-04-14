@@ -19,6 +19,13 @@ public class ControlPanel extends VBox {
     private ComboBox<String> algorithmCombo;
     private Spinner<Integer> rrQuantumSpinner;
     private Button rrQuantumSetBtn;
+    private Spinner<Integer> instructionsPerTickSpinner;
+    private Button instructionsPerTickSetBtn;
+
+    private Spinner<Integer> arrivalP1Spinner;
+    private Spinner<Integer> arrivalP2Spinner;
+    private Spinner<Integer> arrivalP3Spinner;
+    private Button arrivalSetBtn;
     private Label clockLabel;
     private Label statusLabel;
 
@@ -27,6 +34,8 @@ public class ControlPanel extends VBox {
     private Runnable onPause;
     private java.util.function.Consumer<String> onAlgorithmChange;
     private java.util.function.IntConsumer onQuantumChange;
+    private java.util.function.IntConsumer onInstructionsPerTickChange;
+    private java.util.function.Consumer<int[]> onArrivalTimesChange;
 
     public ControlPanel() {
         buildUI();
@@ -78,6 +87,55 @@ public class ControlPanel extends VBox {
         HBox quantumBox = new HBox(8, quantumLabel, rrQuantumSpinner, rrQuantumSetBtn);
         quantumBox.setPadding(new Insets(0, 0, 4, 0));
 
+        // Instructions per tick control
+        Label instrPerTickLabel = new Label("Instr / Tick:");
+        instructionsPerTickSpinner = new Spinner<>(1, 200, 1, 1);
+        instructionsPerTickSpinner.setEditable(true);
+        instructionsPerTickSpinner.setPrefWidth(90);
+        instructionsPerTickSetBtn = new Button("Set");
+        instructionsPerTickSetBtn.setOnAction(e -> {
+            if (onInstructionsPerTickChange != null) {
+                Integer v = instructionsPerTickSpinner.getValue();
+                if (v != null && v >= 1) onInstructionsPerTickChange.accept(v);
+            }
+        });
+
+        HBox instrPerTickBox = new HBox(8, instrPerTickLabel, instructionsPerTickSpinner, instructionsPerTickSetBtn);
+        instrPerTickBox.setPadding(new Insets(0, 0, 4, 0));
+
+        // Program arrival times
+        Label arrivalsTitle = new Label("Program Arrivals (time):");
+        arrivalsTitle.setFont(Font.font("System", FontWeight.BOLD, 12));
+
+        arrivalP1Spinner = new Spinner<>(0, 500, 0, 1);
+        arrivalP2Spinner = new Spinner<>(0, 500, 1, 1);
+        arrivalP3Spinner = new Spinner<>(0, 500, 4, 1);
+        arrivalP1Spinner.setEditable(true);
+        arrivalP2Spinner.setEditable(true);
+        arrivalP3Spinner.setEditable(true);
+        arrivalP1Spinner.setPrefWidth(90);
+        arrivalP2Spinner.setPrefWidth(90);
+        arrivalP3Spinner.setPrefWidth(90);
+
+        GridPane arrivalsGrid = new GridPane();
+        arrivalsGrid.setHgap(8);
+        arrivalsGrid.setVgap(6);
+        arrivalsGrid.addRow(0, new Label("P1:"), arrivalP1Spinner);
+        arrivalsGrid.addRow(1, new Label("P2:"), arrivalP2Spinner);
+        arrivalsGrid.addRow(2, new Label("P3:"), arrivalP3Spinner);
+
+        arrivalSetBtn = new Button("Set Arrivals");
+        arrivalSetBtn.setOnAction(e -> {
+            if (onArrivalTimesChange != null) {
+                int[] times = new int[] {
+                        arrivalP1Spinner.getValue(),
+                        arrivalP2Spinner.getValue(),
+                        arrivalP3Spinner.getValue()
+                };
+                onArrivalTimesChange.accept(times);
+            }
+        });
+
         // Buttons
         stepBtn  = new Button("Step (1 tick)");
         runBtn   = new Button("Run");
@@ -105,7 +163,21 @@ public class ControlPanel extends VBox {
         Button clearBtn = new Button("Clear Log");
         clearBtn.setOnAction(e -> logArea.clear());
 
-        getChildren().addAll(title, clockLabel, statusLabel, algoBox, quantumBox, btnBox, logTitle, logArea, clearBtn);
+        getChildren().addAll(
+            title,
+            clockLabel,
+            statusLabel,
+            algoBox,
+            quantumBox,
+            instrPerTickBox,
+            arrivalsTitle,
+            arrivalsGrid,
+            arrivalSetBtn,
+            btnBox,
+            logTitle,
+            logArea,
+            clearBtn
+        );
 
         updateQuantumControlsEnabled();
     }
@@ -171,10 +243,30 @@ public class ControlPanel extends VBox {
 
     public void setOnQuantumChange(java.util.function.IntConsumer c) { this.onQuantumChange = c; }
 
+    public void setOnInstructionsPerTickChange(java.util.function.IntConsumer c) {
+        this.onInstructionsPerTickChange = c;
+    }
+
+    public void setOnArrivalTimesChange(java.util.function.Consumer<int[]> c) {
+        this.onArrivalTimesChange = c;
+    }
+
     public void setRRQuantumValue(int q) {
         if (rrQuantumSpinner == null) return;
         int v = Math.max(1, Math.min(50, q));
         rrQuantumSpinner.getValueFactory().setValue(v);
+    }
+
+    public void setInstructionsPerTickValue(int n) {
+        if (instructionsPerTickSpinner == null) return;
+        int v = Math.max(1, Math.min(200, n));
+        instructionsPerTickSpinner.getValueFactory().setValue(v);
+    }
+
+    public void setArrivalTimes(int p1, int p2, int p3) {
+        if (arrivalP1Spinner != null) arrivalP1Spinner.getValueFactory().setValue(Math.max(0, p1));
+        if (arrivalP2Spinner != null) arrivalP2Spinner.getValueFactory().setValue(Math.max(0, p2));
+        if (arrivalP3Spinner != null) arrivalP3Spinner.getValueFactory().setValue(Math.max(0, p3));
     }
 
     public void updateClock(int t) {
@@ -186,4 +278,17 @@ public class ControlPanel extends VBox {
     }
 
     public String getSelectedAlgorithm() { return algorithmCombo.getValue(); }
+
+    public int getInstructionsPerTickValue() {
+        if (instructionsPerTickSpinner == null) return 1;
+        Integer v = instructionsPerTickSpinner.getValue();
+        return (v == null) ? 1 : Math.max(1, v);
+    }
+
+    public int[] getArrivalTimes() {
+        int p1 = (arrivalP1Spinner == null || arrivalP1Spinner.getValue() == null) ? 0 : arrivalP1Spinner.getValue();
+        int p2 = (arrivalP2Spinner == null || arrivalP2Spinner.getValue() == null) ? 1 : arrivalP2Spinner.getValue();
+        int p3 = (arrivalP3Spinner == null || arrivalP3Spinner.getValue() == null) ? 4 : arrivalP3Spinner.getValue();
+        return new int[] { Math.max(0, p1), Math.max(0, p2), Math.max(0, p3) };
+    }
 }

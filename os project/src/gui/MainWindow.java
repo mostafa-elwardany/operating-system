@@ -149,6 +149,35 @@ public class MainWindow extends Application {
             }
         });
 
+        // Instructions-per-tick control
+        controlPanel.setOnInstructionsPerTickChange(n -> {
+            synchronized (simLock) {
+                clock.setInstructionsPerTick(n);
+                System.out.println("[CLOCK] Instructions per tick set to " + n);
+                controlPanel.setStatus("Instr/tick=" + n);
+            }
+        });
+
+        // Arrival-times control (only before starting)
+        controlPanel.setOnArrivalTimesChange(times -> {
+            synchronized (simLock) {
+                boolean canChange = clock.getCurrentTime() == 0
+                        && processManager.getAllProcesses().isEmpty()
+                        && scheduler.getReadyQueue().isEmpty()
+                        && scheduler.getBlockedQueue().isEmpty()
+                        && clock.getRunningProcess() == null;
+
+                if (!canChange) {
+                    controlPanel.setStatus("Set arrivals before start (time=0)");
+                    return;
+                }
+
+                processManager.setArrivalTimes(times);
+                System.out.println("[PROCESS] Arrival times updated: P1=" + times[0] + ", P2=" + times[1] + ", P3=" + times[2]);
+                controlPanel.setStatus("Arrivals updated");
+            }
+        });
+
         controlPanel.setOnAlgorithmChange(algo -> {
             paused = true;
             initializeComponents(algo);
@@ -158,6 +187,10 @@ public class MainWindow extends Application {
             buildCenter(root);
             root.setLeft(queuePanel);
 
+            // Re-apply current UI settings to the new simulation components
+            clock.setInstructionsPerTick(controlPanel.getInstructionsPerTickValue());
+            processManager.setArrivalTimes(controlPanel.getArrivalTimes());
+
             if (scheduler instanceof RoundRobinScheduler) {
                 controlPanel.setRRQuantumValue(((RoundRobinScheduler) scheduler).getQuantum());
             }
@@ -165,6 +198,10 @@ public class MainWindow extends Application {
             controlPanel.updateClock(0);
             refreshAll();
         });
+
+        // Apply initial settings from UI
+        clock.setInstructionsPerTick(controlPanel.getInstructionsPerTickValue());
+        processManager.setArrivalTimes(controlPanel.getArrivalTimes());
 
         buildCenter(root);
         root.setLeft(queuePanel);

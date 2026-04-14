@@ -17,8 +17,9 @@ public class ProcessManager {
     private List<Process> allProcesses;
     private int nextPid = 1;
 
-    // Predefined arrival times
-    private static final int[] ARRIVAL_TIMES = {0, 1, 4};
+    // Configurable arrival times (time units)
+    private int[] arrivalTimes = {0, 1, 4};
+    private boolean[] arrived = {false, false, false};
     private static final String[] PROGRAM_FILES = {
         "programs/program1.txt",
         "programs/program2.txt",
@@ -33,18 +34,38 @@ public class ProcessManager {
     }
 
     public void checkArrivals(int currentTime) {
-        for (int i = 0; i < ARRIVAL_TIMES.length; i++) {
-            if (ARRIVAL_TIMES[i] == currentTime) {
+        for (int i = 0; i < arrivalTimes.length && i < PROGRAM_FILES.length; i++) {
+            if (!arrived[i] && arrivalTimes[i] == currentTime) {
                 createProcess(PROGRAM_FILES[i], currentTime);
+                arrived[i] = true;
             }
         }
     }
 
     public boolean hasFutureArrivals(int currentTime) {
-        for (int t : ARRIVAL_TIMES) {
-            if (t >= currentTime) return true;
+        for (int i = 0; i < arrivalTimes.length; i++) {
+            if (!arrived[i] && arrivalTimes[i] >= currentTime) return true;
         }
         return false;
+    }
+
+    /**
+     * Configure per-program arrival times for the built-in programs.
+     * Expected order: program1, program2, program3.
+     */
+    public void setArrivalTimes(int[] arrivalTimes) {
+        if (arrivalTimes == null || arrivalTimes.length == 0) return;
+        int n = Math.min(arrivalTimes.length, PROGRAM_FILES.length);
+        int[] sanitized = new int[n];
+        for (int i = 0; i < n; i++) {
+            sanitized[i] = Math.max(0, arrivalTimes[i]);
+        }
+        this.arrivalTimes = sanitized;
+        this.arrived = new boolean[n];
+    }
+
+    public int[] getArrivalTimes() {
+        return arrivalTimes.clone();
     }
 
     private void createProcess(String filePath, int arrivalTime) {

@@ -1,0 +1,30 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Run OS Simulation",
+      "type": "shell",
+      "command": "mvn",
+      "args": [
+        "-f",
+        "os project/pom.xml",
+        "javafx:run"
+      ],
+      "problemMatcher": [],
+      "group": "build"
+    },
+    {
+      "label": "Package OS Simulation (fat JAR)",
+      "type": "shell",
+      "command": "mvn",
+      "args": [
+        "-f",
+        "os project/pom.xml",
+        "-DskipTests",
+        "package"
+      ],
+      "problemMatcher": [],
+      "group": "build"
+    }
+  ]
+}
