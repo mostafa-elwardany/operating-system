@@ -1,0 +1,19 @@
+PID=3
+LOWER=14
+UPPER=29
+WORD:14:PCB_PID_3:3
+WORD:15:PCB_STATE_3:READY
+WORD:16:PCB_PC_3:18
+WORD:17:PCB_BOUNDS_3:14-29
+WORD:18:INSTR_3_0:semWait userInput
+WORD:19:INSTR_3_1:assign a input
+WORD:20:INSTR_3_2:semSignal userInput
+WORD:21:INSTR_3_3:semWait file
+WORD:22:INSTR_3_4:assign b readFile a
+WORD:23:INSTR_3_5:semSignal file
+WORD:24:INSTR_3_6:semWait userOutput
+WORD:25:INSTR_3_7:print b
+WORD:26:INSTR_3_8:semSignal userOutput
+WORD:27:VAR_3_SLOT_0:null
+WORD:28:VAR_3_SLOT_1:null
+WORD:29:VAR_3_SLOT_2:null
